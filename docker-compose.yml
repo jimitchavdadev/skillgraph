@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skillgraph-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skillgraph}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillgraph_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-skillgraph}
+    ports:
+      - "${POSTGRES_PORT:-5411}:5432"
+    volumes:
+      - skillgraph_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skillgraph}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5-community-bullseye
+    container_name: skillgraph-neo4j
+    environment:
+      NEO4J_AUTH: "${NEO4J_USERNAME:-neo4j}/${NEO4J_PASSWORD:-skillgraph_neo4j_pass}"
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+    ports:
+      - "${NEO4J_HTTP_PORT:-7474}:7474"
+      - "${NEO4J_BOLT_PORT:-7687}:7687"
+    volumes:
+      - skillgraph_neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: skillgraph-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-32-chars-min}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-skillgraph}:${POSTGRES_PASSWORD:-skillgraph_dev_pass}@postgres:5432/${POSTGRES_DB:-skillgraph}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: ${NEO4J_USERNAME:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-skillgraph_neo4j_pass}
+      NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3101}
+      AUTO_SEED_DEMO: ${AUTO_SEED_DEMO:-true}
+    ports:
+      - "${BACKEND_PORT:-8101}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8101/api/v1}
+    container_name: skillgraph-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8101/api/v1}
+    ports:
+      - "${FRONTEND_PORT:-3101}:3000"
+
+volumes:
+  skillgraph_pg_data:
+  skillgraph_neo4j_data:
