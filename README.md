@@ -1,0 +1,37 @@
+# SkillGraph — Skills Intelligence Platform
+
+SkillGraph maps competencies, prerequisite DAGs, self and assessor-verified evidence, employer role profiles, and topological learning-path recommendations for learners and engineering organizations.
+
+## Core Capabilities
+
+- **Skill Taxonomy**: Categorized competencies with difficulty tiers (1–5), estimated hours, tags, and assessment rubrics.
+- **Prerequisite DAG (Neo4j)**: Cycle-checked directed acyclic graph of `PREREQUISITE_OF` relationships with topological depth layout.
+- **Self & Assessor Evidence Workflow**: Learners submit project artifacts and hours practiced; assessors verify competencies and assign verified levels.
+- **Gap Analysis & Role-Fit (Pandas + scikit-learn)**: Weighted readiness scoring, prerequisite blocker detection, and TF-IDF cosine semantic alignment against employer role profiles.
+- **Topological Learning-Path Planner**: Generates ordered study roadmaps resolving foundational prerequisites before target skills, with persisted progress tracking.
+
+## Tech Stack
+
+- **Frontend**: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons
+- **Backend**: FastAPI, Python, SQLAlchemy (Async), Alembic, Pydantic v2, Pandas, scikit-learn
+- **Databases**: PostgreSQL 16 (relational state) & Neo4j 5 Community (prerequisite DAG)
+- **Testing**: Pytest + pytest-asyncio (12 tests), Vitest + Testing Library (4 tests), Playwright E2E
+
+## Quick Start
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+- Frontend: `http://localhost:3101`
+- Backend API & OpenAPI Docs: `http://localhost:8101/docs`
+- Neo4j Browser: `http://localhost:7474`
+
+### Seeded Demo Accounts (Local Evaluation)
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| Learner | `maya.learner@skillgraph.dev` | `Learner123!` |
+| Assessor | `alex.assessor@skillgraph.dev` | `Assessor123!` |
+| Admin | `jordan.admin@skillgraph.dev` | `Admin123!` |
