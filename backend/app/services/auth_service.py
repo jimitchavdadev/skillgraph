@@ -22,7 +22,7 @@ class AuthService:
             email=payload.email.lower(),
             full_name=payload.full_name.strip(),
             hashed_password=hash_password(payload.password),
-            role=payload.role,
+            role="learner",
             title=payload.title.strip(),
         )
         created = await self._users.create(user)

@@ -50,3 +50,17 @@ async def test_learner_cannot_access_assessor_learner_directory(client):
         "/api/v1/auth/learners", headers={"Authorization": f"Bearer {token}"}
     )
     assert resp.status_code == 403
+
+
+async def test_public_registration_cannot_escalate_to_admin(client):
+    resp = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "attacker@skillgraph.dev",
+            "full_name": "Attacker User",
+            "password": "Password123!",
+            "role": "admin",
+        },
+    )
+    assert resp.status_code == 201
+    assert resp.json()["user"]["role"] == "learner"
