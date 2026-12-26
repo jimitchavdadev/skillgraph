@@ -1,0 +1,15 @@
+services:
+  postgres:
+    network_mode: host
+    command: ["postgres", "-p", "5411"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5411 -U skillgraph -d skillgraph"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  neo4j:
+    network_mode: host
+    environment:
+      NEO4J_server_http_listen__address: ":7474"
+      NEO4J_server_bolt_listen__address: ":7687"
